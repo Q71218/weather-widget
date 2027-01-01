@@ -239,7 +239,7 @@
       .layout { height: 100%; }
     }
 
-    /* 手機橫屏矮螢幕（維持你確認 OK 的橫向配置） */
+    /* 手機橫屏矮螢幕 */
     @media (orientation: landscape) and (max-height: 480px) {
       #stage {
         height: calc(var(--app-vh) * 100); height: 100dvh;
@@ -279,7 +279,7 @@
       .hour-rain { font-size: 9px; }
     }
 
-    /* 直向通用排版（平板／手機直屏，攤平無巢狀） */
+    /* 直向通用排版（平板／手機直屏） */
     @media (orientation: portrait) {
       #stage { height: auto; justify-content: flex-start; }
       .layout { height: auto; flex: none; gap: 12px; }
@@ -297,7 +297,7 @@
       .hour-item { padding: 10px 4px; gap: 3px; }
     }
 
-    /* 手機直屏（<= 680px）：頂部固定整齊兩行，避免掉排與溢出 */
+    /* 手機直屏（<= 680px）：頂部固定整齊兩行 */
     @media (orientation: portrait) and (max-width: 680px) {
       .layout { gap: 10px; }
       .top-bar { flex-wrap: wrap; gap: 8px; }
@@ -326,7 +326,7 @@
       .hour-rain { font-size: 10px; }
     }
 
-    /* 超窄手機直屏（<= 360px）微縮避免擠壓 */
+    /* 超窄手機直屏（<= 360px）微縮 */
     @media (orientation: portrait) and (max-width: 360px) {
       .coord-btn, .sync-hint { padding: 4px 6px; font-size: 10px; }
       .alarm-toggle span { display: none; }
@@ -779,7 +779,14 @@
       if (manualNightMode) { document.getElementById("stage").style.transform = "translate(0px,0px)"; return; }
       document.getElementById("stage").style.transform = "translate(" + (Math.floor(Math.random() * 7) - 3) + "px," + (Math.floor(Math.random() * 5) - 2) + "px)";
     }
-    var u = new SpeechSynthesisUtterance("您好，現在時間 " + now.getHours() + " 點 " + (now.getMinutes() === 0 ? "整" : now.getMinutes() + " 分") + "。" + latestSpeechText);
+    function fallbackBrowserTTS() {
+      if (!("speechSynthesis" in window)) return;
+      var now = new Date();
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance("您好，現在時間 " + now.getHours() + " 點 " + (now.getMinutes() === 0 ? "整" : now.getMinutes() + " 分") + "。" + latestSpeechText);
+      u.lang = "zh-TW"; u.pitch = CONFIG.voicePitch; u.rate = CONFIG.voiceRate;
+      window.speechSynthesis.speak(u);
+    }
     function speakReport() {
       var audio = new Audio("./morning.mp3?t=" + Date.now());
       audio.play().catch(function () { fallbackBrowserTTS(); });
