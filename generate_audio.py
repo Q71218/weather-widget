@@ -49,7 +49,7 @@ def build_speech_text():
         rain_line = f"降雨機率 {rain}% ，不太會下雨。"
 
     return (
-        f"早安，{LOC_NAME}現在{desc}，{temp} 度，體感 {feels} 度，"
+        f"您好，{LOC_NAME}現在{desc}，{temp} 度，體感 {feels} 度，"
         f"高低溫 {t_min} 到 {t_max} 度。{rain_line}{outfit}"
     )
 
