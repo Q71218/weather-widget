@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0e14" />
+  <title>桌面天氣擺件</title>
+  <style>
+    :root {
+      --app-vh: 1vh;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --bg: #0b0e14; --card: #151b26; --card-sub: #101620; --text: #f3f6fc;
+      --muted: #93a1b8; --dim: #64748b; --accent: #38bdf8; --rain: #60a5fa;
+      --warm: #fbbf24; --border: #222c3d; --night-tint: rgba(255, 70, 30, 0);
+    }
+    body.night-mode {
+      --bg: #000000; --card: #060303; --card-sub: #040202; --text: #8c3b2b;
+      --muted: #5c261c; --dim: #3d1812; --accent: #9e472a; --rain: #7d3a2c;
+      --warm: #a84924; --border: #1c0c0a; --night-tint: rgba(180, 25, 0, 0.08);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; min-height: 100%;
+      background: var(--bg); color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      overflow-x: hidden; transition: background 0.25s ease, color 0.25s ease;
+    }
+    #stage {
+      position: relative;
+      width: 100%;
+      min-height: calc(var(--app-vh) * 100);
+      min-height: 100dvh;
+      display: flex; flex-direction: column; justify-content: center;
+      padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      transition: transform 1s ease-in-out, opacity 0.35s ease, filter 0.25s ease;
+    }
+    body.pseudo-fullscreen {
+      position: fixed; inset: 0; width: 100vw; height: calc(var(--app-vh) * 100);
+      z-index: 9999; overflow: hidden;
+    }
+    body.night-dim:not(.night-mode) #stage { opacity: 0.5; }
+    body.night-mode #stage { opacity: 0.38; filter: brightness(0.62) contrast(0.92); }
+    body.night-mode .weather-icon, body.night-mode .hour-icon {
+      opacity: 0.55; filter: sepia(0.85) hue-rotate(-35deg) saturate(1.4);
+    }
+    .night-overlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 50;
+      background: var(--night-tint);
+      display: flex; align-items: flex-end; justify-content: center;
+      padding-bottom: calc(24px + var(--safe-bottom));
+    }
+    /* 夜間模式啟用時，讓整層可接收雙擊事件 */
+    body.night-mode .night-overlay {
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    .night-hint {
+      opacity: 0;
+      background: rgba(120, 35, 15, 0.72);
+      color: #f3c4b5;
+      border: 1px solid rgba(180, 75, 45, 0.45);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 12px;
+      letter-spacing: 0.5px;
+      transition: opacity 0.5s ease;
+      pointer-events: none;
+    }
+    .night-hint.show { opacity: 1; }
+
+    .layout {
+      width: 100%; max-width: none; flex: 1;
+      display: flex; flex-direction: column; justify-content: space-between;
+      gap: clamp(8px, 1vw, 14px);
+    }
+
+    /* 頂部列 */
+    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+    .left-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
+    .location-select {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 10px; font-size: clamp(12px, 1.1vw, 14px);
+      font-weight: 600; cursor: pointer; outline: none; color-scheme: dark;
+    }
+    .coord-btn, .sync-hint {
+      background: var(--card); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 999px; padding: 4px 9px; font-size: 11px; cursor: pointer;
+      display: inline-flex; align-items: center; gap: 4px;
+    }
+    .coord-btn.open, .sync-hint:active { color: var(--accent); border-color: var(--accent); }
+    .sync-hint.flash { color: #34d399; border-color: #34d399; }
+
+    /* 自訂經緯度小視窗 */
+    .coord-popover {
+      display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 60;
+      width: min(310px, 92vw); background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+      flex-direction: column; gap: 8px;
+    }
+    .coord-popover.open { display: flex; }
+    .coord-popover-head { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; }
+    .coord-close { background: none; border: none; color: var(--muted); font-size: 16px; cursor: pointer; }
+    .coord-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .coord-field { display: flex; flex-direction: column; gap: 3px; }
+    .coord-field label { font-size: 11px; color: var(--muted); }
+    .coord-input {
+      width: 100%; background: var(--card-sub); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 6px 8px; font-size: 12px; outline: none; font-variant-numeric: tabular-nums;
+    }
+    .coord-actions { display: flex; gap: 6px; justify-content: flex-end; }
+    .coord-save {
+      background: #0c4a6e; color: #e0f2fe; border: 1px solid var(--accent);
+      border-radius: 8px; padding: 5px 12px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .coord-reset {
+      background: var(--card-sub); color: var(--muted); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+    }
+    .coord-msg { font-size: 11px; color: var(--muted); }
+
+    .controls {
+      display: flex; align-items: center; gap: 6px;
+      flex-wrap: nowrap; width: 100%; justify-content: space-between;
+    }
+    @media (min-width: 781px) and (orientation: landscape) {
+      .controls { width: auto; justify-content: flex-end; gap: 8px; }
+    }
+    .alarm-pill {
+      display: inline-flex; align-items: center; gap: 4px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px;
+      font-size: 11px; color: var(--muted); flex-shrink: 1; min-width: 0;
+    }
+    .alarm-pill.active { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.08); color: var(--text); }
+    body.night-mode .alarm-pill.active { border-color: rgba(158, 71, 42, 0.45); background: rgba(120, 35, 15, 0.14); }
+    .alarm-toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
+    .alarm-toggle input { accent-color: var(--accent); width: 13px; height: 13px; }
+    .alarm-time {
+      background: transparent; border: none; color: var(--accent); font-size: 12px;
+      font-weight: 600; font-variant-numeric: tabular-nums; outline: none; color-scheme: dark;
+    }
+
+    /* 按鈕間距與防誤觸隔離 */
+    .icon-btn {
+      width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: var(--card);
+      border: 1px solid var(--border); color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .icon-btn.speak-safe {
+      width: 36px; height: 36px;
+      background: rgba(12, 74, 110, 0.9); border-color: var(--accent); color: #e0f2fe;
+      margin-left: 2px; margin-right: 10px;
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
+    }
+    @media (min-width: 781px) and (orientation: landscape) {
+      .icon-btn { width: 34px; height: 34px; }
+      .icon-btn.speak-safe { width: 38px; height: 38px; margin-left: 6px; margin-right: 16px; }
+    }
+    .icon-btn.night-active { background: rgba(120, 28, 12, 0.45); border-color: #8c3b2b; color: #d97757; }
+    .icon-btn.full-active { border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    .icon-btn svg { width: 16px; height: 16px; }
+
+    /* 主體雙欄：橫屏緊湊並排、直屏撐滿堆疊 */
+    .grid {
+      display: grid; grid-template-columns: 1.05fr 1.15fr;
+      gap: clamp(8px, 1vw, 12px); align-items: stretch; flex: 1; min-height: 0;
+    }
+    @media (orientation: portrait), (max-width: 780px) {
+      .grid { grid-template-columns: 1fr; gap: 10px; }
+    }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: clamp(12px, 1.6vw, 20px); display: flex; flex-direction: column;
+      justify-content: space-between; gap: 10px;
+    }
+
+    /* 左卡 */
+    .clock-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .clock {
+      font-size: clamp(40px, 6.4vw, 78px); font-weight: 700;
+      letter-spacing: 1.5px; line-height: 1; font-variant-numeric: tabular-nums;
+    }
+    .date-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+    @media (orientation: portrait), (max-width: 780px) { .date-meta { align-items: flex-start; } }
+    .date { font-size: clamp(13px, 1.25vw, 16px); font-weight: 600; color: var(--text); }
+    .sun-info { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .temp-hero {
+      display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center;
+      border-top: 1px solid var(--border); padding-top: 10px;
+    }
+    .weather-icon { width: clamp(44px, 4.8vw, 64px); height: clamp(44px, 4.8vw, 64px); }
+    .temp-main-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .temp-now { font-size: clamp(36px, 5.6vw, 68px); font-weight: 700; color: var(--warm); line-height: 1; }
+    .weather-desc { font-size: clamp(15px, 1.5vw, 20px); font-weight: 600; }
+    .temp-bar-wrap { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+    .temp-bar {
+      flex: 1; height: 5px; border-radius: 999px; background: var(--card-sub);
+      border: 1px solid var(--border); overflow: hidden;
+    }
+    .temp-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--rain), var(--warm)); }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .metric-chip {
+      background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 6px; text-align: center;
+    }
+    .metric-chip span { display: block; font-size: 10px; color: var(--muted); }
+    .metric-chip strong { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+
+    /* 右卡 */
+    .rain-box {
+      background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 12px; padding: 9px 14px; display: flex; justify-content: space-between; align-items: center;
+    }
+    body.night-mode .rain-box { background: rgba(120, 35, 15, 0.14); border-color: rgba(140, 59, 43, 0.35); }
+    .rain-label { font-size: 11px; color: var(--muted); }
+    .rain-tip { font-size: 13px; color: var(--text); margin-top: 2px; }
+    .rain-value { font-size: clamp(24px, 3vw, 36px); font-weight: 700; color: var(--rain); }
+    .outfit-box { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
+    .outfit-title { font-size: 11px; color: var(--accent); font-weight: 600; }
+    .outfit-main { font-size: clamp(17px, 2vw, 24px); font-weight: 700; line-height: 1.3; }
+    .outfit-detail { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    /* 底部 8 小時一眼看穿 + 超過可左右滑動 */
+    .hourly-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: clamp(7px, 0.9vw, 12px) clamp(10px, 1.2vw, 16px);
+    }
+    .hourly-title {
+      font-size: 11px; color: var(--muted); margin-bottom: 5px;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .hourly-scroll {
+      display: grid; grid-auto-flow: column;
+      grid-auto-columns: calc((100% - 7 * 6px) / 8);
+      gap: 6px; overflow-x: auto; scroll-snap-type: x proximity;
+      scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    }
+    .hourly-scroll::-webkit-scrollbar { display: none; }
+    @media (orientation: portrait), (max-width: 780px) {
+      .hourly-scroll { grid-auto-columns: calc((100% - 3 * 6px) / 4); }
+    }
+    .hour-item {
+      background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px;
+      padding: 6px 4px; text-align: center; display: flex; flex-direction: column;
+      align-items: center; gap: 2px; scroll-snap-align: start;
+    }
+    .hour-item.now { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
+    body.night-mode .hour-item.now { border-color: #8c3b2b; background: rgba(120, 35, 15, 0.16); }
+    .hour-date { font-size: 10px; color: var(--dim); white-space: nowrap; }
+    .hour-item.now .hour-date { color: var(--accent); }
+    .hour-time { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .hour-icon { width: 18px; height: 18px; }
+    .hour-temp { font-size: 13px; font-weight: 700; color: var(--warm); line-height: 1.05; }
+    .hour-rain { font-size: 10px; color: var(--rain); font-weight: 600; }
+
+    /* 橫向滿版單屏、不切底 */
+    @media (orientation: landscape) {
+      html, body { height: calc(var(--app-vh) * 100); overflow: hidden; }
+      #stage { height: calc(var(--app-vh) * 100); min-height: 0; justify-content: flex-start; }
+      .layout { height: 100%; justify-content: space-between; gap: 6px; }
+      .card { padding: 8px 14px; gap: 5px; }
+      .clock { font-size: clamp(30px, 6.2vh, 56px); }
+      .temp-now { font-size: clamp(28px, 5.8vh, 52px); }
+      .weather-icon { width: clamp(32px, 6.5vh, 48px); height: clamp(32px, 6.5vh, 48px); }
+      .metric-chip { padding: 3px 6px; }
+      .rain-box { padding: 6px 12px; }
+      .rain-value { font-size: clamp(20px, 4vh, 30px); }
+      .outfit-main { font-size: clamp(14px, 2.5vh, 20px); }
+      .hourly-card { padding: 6px 10px; }
+      .hourly-title { margin-bottom: 3px; }
+      .hour-item { padding: 3px 4px; gap: 0; }
+      .hour-icon { width: 15px; height: 15px; }
+      .hour-temp { font-size: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="night-overlay" id="nightOverlay" aria-hidden="true">
+    <div class="night-hint" id="nightHint">雙擊螢幕兩下恢復亮屏</div>
+  </div>
+  <div id="stage">
+    <div class="layout">
+      <div class="top-bar">
+        <div class="left-meta">
+          <select class="location-select" id="locationSelect" aria-label="選擇地區">
+            <option value="shulin">新北市樹林區</option>
+            <option value="banqiao">新北市板橋區</option>
+            <option value="xinzhuang">新北市新莊區</option>
+            <option value="zhonghe">新北市中和區</option>
+            <option value="yonghe">新北市永和區</option>
+            <option value="taipei_xinyi">台北市信義區</option>
+            <option value="taichung_xitun">台中市西屯區</option>
+            <option value="kaohsiung_qianzhen">高雄市前鎮區</option>
+            <option value="custom">自訂經緯度</option>
+          </select>
+          <button class="coord-btn" id="btnCoordPopover" type="button" aria-expanded="false">經緯度</button>
+          <div class="coord-popover" id="coordPopover" role="dialog" aria-label="自訂經緯度輸入">
+            <div class="coord-popover-head">
+              <span>自訂經緯度</span>
+              <button class="coord-close" id="btnCoordClose" type="button">&times;</button>
+            </div>
+            <div class="coord-field">
+              <label for="coordName">顯示名稱（選填）</label>
+              <input class="coord-input" id="coordName" type="text" placeholder="例如：家裡陽台" />
+            </div>
+            <div class="coord-row">
+              <div class="coord-field">
+                <label for="coordLat">緯度</label>
+                <input class="coord-input" id="coordLat" type="number" step="0.0001" placeholder="24.990" />
+              </div>
+              <div class="coord-field">
+                <label for="coordLon">經度</label>
+                <input class="coord-input" id="coordLon" type="number" step="0.0001" placeholder="121.420" />
+              </div>
+            </div>
+            <div class="coord-msg" id="coordMsg">儲存後會自動記在 localStorage。</div>
+            <div class="coord-actions">
+              <button class="coord-reset" id="btnCoordReset" type="button">重設</button>
+              <button class="coord-save" id="btnCoordSave" type="button">套用並儲存</button>
+            </div>
+          </div>
+          <button class="sync-hint" id="btnRefresh" type="button" title="點擊立即更新">
+            <span id="syncText">每10分更新</span>
+          </button>
+        </div>
+
+        <div class="controls">
+          <div class="alarm-pill active" id="alarmPill">
+            <label class="alarm-toggle">
+              <input type="checkbox" id="alarmEnabled" checked />
+              <span>自動報時</span>
+            </label>
+            <input type="time" id="alarmTime" class="alarm-time" value="07:30" />
+          </div>
+          <button class="icon-btn speak-safe" id="btnSpeak" type="button" title="播報時間與天氣" aria-label="播報時間與天氣">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnNight" type="button" title="夜間低亮度護眼（雙擊喚醒）" aria-label="夜間低亮度護眼">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="btnFull" type="button" title="切換全螢幕" aria-label="切換全螢幕" aria-pressed="false">
+            <svg id="fullIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid">
+        <div class="card">
+          <div class="clock-top">
+            <div class="clock" id="clock">--:--</div>
+            <div class="date-meta">
+              <div class="date" id="date">----/--/--</div>
+              <div class="sun-info" id="sunInfo">日出 --:-- · 日落 --:--</div>
+            </div>
+          </div>
+
+          <div class="temp-hero">
+            <svg class="weather-icon" id="weatherIcon" viewBox="0 0 64 64" aria-hidden="true"></svg>
+            <div>
+              <div class="temp-main-row">
+                <div class="temp-now" id="tempNow">--°</div>
+                <div class="weather-desc" id="weatherDesc">讀取中</div>
+              </div>
+              <div class="temp-bar-wrap">
+                <span id="tempMinLabel">--°</span>
+                <div class="temp-bar"><div class="temp-bar-fill" id="tempBarFill" style="width:50%"></div></div>
+                <span id="tempMaxLabel">--°</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="metrics-grid">
+            <div class="metric-chip"><span>體感</span><strong id="feelsLike">--°</strong></div>
+            <div class="metric-chip"><span>濕度</span><strong id="humidity">--%</strong></div>
+            <div class="metric-chip"><span>風速</span><strong id="windSpeed">--</strong></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="rain-box">
+            <div>
+              <div class="rain-label">今日最高降雨機率</div>
+              <div class="rain-tip" id="rainTip">確認中...</div>
+            </div>
+            <div class="rain-value" id="rainProb">--%</div>
+          </div>
+          <div class="outfit-box">
+            <div class="outfit-title">今日穿衣建議</div>
+            <div class="outfit-main" id="outfitMain">計算中...</div>
+            <div class="outfit-detail" id="outfitDetail"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hourly-card">
+        <div class="hourly-title">
+          <span>未來 8 小時（可左右滑動看 24 小時）</span>
+          <span id="hourlyRange">--</span>
+        </div>
+        <div class="hourly-scroll" id="hourlyScroll"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    var LOCATIONS = {
+      shulin:            { name: "新北市樹林區", lat: 24.990, lon: 121.420 },
+      banqiao:           { name: "新北市板橋區", lat: 25.011, lon: 121.464 },
+      xinzhuang:         { name: "新北市新莊區", lat: 25.035, lon: 121.450 },
+      zhonghe:           { name: "新北市中和區", lat: 24.999, lon: 121.499 },
+      yonghe:            { name: "新北市永和區", lat: 25.008, lon: 121.516 },
+      taipei_xinyi:      { name: "台北市信義區", lat: 25.033, lon: 121.565 },
+      taichung_xitun:    { name: "台中市西屯區", lat: 24.163, lon: 120.646 },
+      kaohsiung_qianzhen:{ name: "高雄市前鎮區", lat: 22.605, lon: 120.301 }
+    };
+    var CONFIG = {
+      defaultLocationKey: "shulin", refreshMinutes: 10, defaultAlarmTime: "07:30",
+      voicePitch: 1.12, voiceRate: 1.04, nightStartHour: 23, nightEndHour: 6,
+      hourlyCount: 24, fetchTimeoutMs: 4500
+    };
+    var WEATHER_CODES = {
+      0: "晴朗", 1: "大致晴朗", 2: "局部多雲", 3: "陰天", 45: "有霧", 48: "霧凇",
+      51: "毛毛雨", 53: "小雨", 55: "較強毛毛雨", 61: "小雨", 63: "中雨", 65: "大雨",
+      80: "短暫陣雨", 81: "陣雨", 82: "強陣雨", 95: "雷陣雨", 96: "雷雨", 99: "強雷雨"
+    };
+    var DAYS_ZH = ["週日", "週一", "週二", "週三", "週四", "週五", "週六"];
+    var latestSpeechText = "目前還沒有最新的天氣資料。";
+    var lastAutoSpeakKey = "";
+    var currentLocationKey = CONFIG.defaultLocationKey;
+    var customCoords = { name: "自訂經緯度", lat: 24.990, lon: 121.420 };
+    var alarmState = { enabled: true, time: CONFIG.defaultAlarmTime };
+    var manualNightMode = false;
+    var pseudoFullscreen = false;
+    var nightHintTimer = null;
+    var lastNightTapTime = 0;
+
+    function syncViewportHeight() {
+      var h = (window.visualViewport && window.visualViewport.height) || window.innerHeight || document.documentElement.clientHeight;
+      if (h > 0) document.documentElement.style.setProperty("--app-vh", (h * 0.01) + "px");
+    }
+
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+    }
+    function isFullscreenActive() { return Boolean(getFullscreenElement() || pseudoFullscreen); }
+    function syncFullscreenUI() {
+      var active = isFullscreenActive();
+      var btn = document.getElementById("btnFull");
+      var icon = document.getElementById("fullIcon");
+      document.body.classList.toggle("pseudo-fullscreen", pseudoFullscreen && !getFullscreenElement());
+      btn.classList.toggle("full-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+      btn.title = active ? "退出全螢幕" : "切換全螢幕";
+      icon.innerHTML = active
+        ? '<path d="M9 3v4a2 2 0 0 1-2 2H3m18 0h-4a2 2 0 0 1-2-2V3m0 18v-4a2 2 0 0 1 2-2h4M3 15h4a2 2 0 0 1 2 2v4"/>'
+        : '<path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>';
+      syncViewportHeight();
+    }
+    function toggleFullscreen() {
+      var el = document.documentElement;
+      if (getFullscreenElement()) {
+        var exitFn = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+        if (exitFn) { try { var r = exitFn.call(document); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
+        pseudoFullscreen = false; syncFullscreenUI(); return;
+      }
+      if (pseudoFullscreen) { pseudoFullscreen = false; syncFullscreenUI(); return; }
+      var reqFn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+      if (reqFn) {
+        try {
+          var p = reqFn.call(el);
+          if (p && p.catch) p.catch(function () { pseudoFullscreen = true; syncFullscreenUI(); });
+        } catch (e) { pseudoFullscreen = true; syncFullscreenUI(); }
+      } else { pseudoFullscreen = true; syncFullscreenUI(); }
+    }
+
+    function showNightHint(durationMs) {
+      var hint = document.getElementById("nightHint");
+      hint.classList.add("show");
+      if (nightHintTimer) clearTimeout(nightHintTimer);
+      nightHintTimer = setTimeout(function () { hint.classList.remove("show"); }, durationMs || 2800);
+    }
+    function applyNightMode(showTip) {
+      document.body.classList.toggle("night-mode", manualNightMode);
+      document.getElementById("btnNight").classList.toggle("night-active", manualNightMode);
+      try { localStorage.setItem("weather_night_mode_v1", manualNightMode ? "1" : "0"); } catch (e) {}
+      if (manualNightMode) {
+        if (showTip !== false) showNightHint(2800);
+      } else {
+        if (nightHintTimer) clearTimeout(nightHintTimer);
+        document.getElementById("nightHint").classList.remove("show");
+      }
+    }
+
+    function getCurrentLocation() {
+      return currentLocationKey === "custom" ? customCoords : (LOCATIONS[currentLocationKey] || LOCATIONS[CONFIG.defaultLocationKey]);
+    }
+    function cacheKeyForLoc(loc) { return "weather_cache_" + loc.lat.toFixed(3) + "_" + loc.lon.toFixed(3); }
+    function pad2(n) { return n < 10 ? "0" + n : "" + n; }
+
+    function syncCustomOptionLabel() {
+      var opt = document.querySelector('#locationSelect option[value="custom"]');
+      if (opt) opt.textContent = customCoords.name && customCoords.name !== "自訂經緯度" ? "自訂：" + customCoords.name : "自訂經緯度";
+    }
+    function loadPrefs() {
+      try {
+        var c = JSON.parse(localStorage.getItem("weather_custom_coords_v1") || "null");
+        if (c && typeof c.lat === "number" && typeof c.lon === "number") customCoords = c;
+        var loc = localStorage.getItem("weather_loc_v1");
+        if (loc && (LOCATIONS[loc] || loc === "custom")) currentLocationKey = loc;
+        var al = JSON.parse(localStorage.getItem("weather_alarm_v1") || "null");
+        if (al && typeof al.enabled === "boolean" && /^\d{2}:\d{2}$/.test(al.time || "")) alarmState = al;
+        manualNightMode = localStorage.getItem("weather_night_mode_v1") === "1";
+      } catch (e) {}
+    }
+    function saveLocationPrefs() {
+      try {
+        localStorage.setItem("weather_loc_v1", currentLocationKey);
+        localStorage.setItem("weather_custom_coords_v1", JSON.stringify(customCoords));
+      } catch (e) {}
+    }
+    function saveAlarmState() {
+      try { localStorage.setItem("weather_alarm_v1", JSON.stringify(alarmState)); } catch (e) {}
+      renderAlarmUI();
+    }
+    function renderAlarmUI() {
+      document.getElementById("alarmEnabled").checked = alarmState.enabled;
+      document.getElementById("alarmTime").value = alarmState.time;
+      document.getElementById("alarmPill").className = alarmState.enabled ? "alarm-pill active" : "alarm-pill";
+    }
+    function getWeatherIconSvg(code) {
+      if (code === 0 || code === 1) return '<circle cx="32" cy="32" r="14" fill="#fbbf24"/><g stroke="#fbbf24" stroke-width="3" stroke-linecap="round"><line x1="32" y1="6" x2="32" y2="13"/><line x1="32" y1="51" x2="32" y2="58"/><line x1="6" y1="32" x2="13" y2="32"/><line x1="51" y1="32" x2="58" y2="32"/></g>';
+      if (code === 2 || code === 3 || code === 45 || code === 48) return '<circle cx="24" cy="24" r="10" fill="#fbbf24" opacity="0.85"/><path d="M18 46h28a9 9 0 0 0 0-18 12 12 0 0 0-23-3A8 8 0 0 0 18 46z" fill="#cbd5e1"/>';
+      if (code >= 95) return '<path d="M18 38h28a8 8 0 0 0 0-16 11 11 0 0 0-21-2A7 7 0 0 0 18 38z" fill="#94a3b8"/><polygon points="34,36 26,48 33,48 29,59 41,45 34,45" fill="#fbbf24"/>';
+      return '<path d="M18 38h28a8 8 0 0 0 0-16 11 11 0 0 0-21-2A7 7 0 0 0 18 38z" fill="#93c5fd"/><g stroke="#60a5fa" stroke-width="3" stroke-linecap="round"><line x1="24" y1="44" x2="21" y2="55"/><line x1="34" y1="44" x2="31" y2="55"/><line x1="44" y1="44" x2="41" y2="55"/></g>';
+    }
+    function buildOutfitAdvice(feelsLike, tempMin, tempMax, rainProb, windKmh) {
+      var main = "", tips = [];
+      if (feelsLike < 12) { main = "羽絨外套＋保暖內搭＋長褲"; tips.push("偏冷，加圍巾。"); }
+      else if (feelsLike < 16) { main = "厚外套／大衣＋長袖上衣"; tips.push("早晚冷，洋蔥式穿搭。"); }
+      else if (feelsLike < 20) { main = "薄外套／針織衫＋長袖"; tips.push("微涼，帶好穿脫外套。"); }
+      else if (feelsLike < 24) { main = "短袖或薄長袖＋輕薄外罩衫"; tips.push("舒適，傍晚可加薄衫。"); }
+      else if (feelsLike < 28) { main = "透氣短袖＋輕薄長短褲"; tips.push("偏暖，記得補水。"); }
+      else { main = "無袖或超透氣短袖＋短褲"; tips.push("炎熱，防曬補水。"); }
+      if (tempMax - tempMin >= 6) tips.push("溫差約 " + Math.round(tempMax - tempMin) + "°C。");
+      var rainTip = rainProb >= 60 ? "高機率下雨，務必帶傘。" : rainProb >= 30 ? "有機會陣雨，備折傘。" : "降雨機率低，可安心出門。";
+      if (windKmh >= 25) tips.push("風大，選防風外套。");
+      return { main: main, detail: tips.join(" "), rainTip: rainTip };
+    }
+    function parseLocalDateLabel(isoStr) {
+      var dt = new Date(parseInt(isoStr.slice(0, 4), 10), parseInt(isoStr.slice(5, 7), 10) - 1, parseInt(isoStr.slice(8, 10), 10));
+      return (dt.getMonth() + 1) + "/" + dt.getDate() + " " + DAYS_ZH[dt.getDay()];
+    }
+    function renderHourly(hourly) {
+      var scroll = document.getElementById("hourlyScroll");
+      var rangeEl = document.getElementById("hourlyRange");
+      if (!hourly || !hourly.time || !hourly.time.length) { scroll.innerHTML = ""; return; }
+      var now = new Date();
+      var currentKey = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate()) + "T" + pad2(now.getHours());
+      var startIdx = 0;
+      for (var i = 0; i < hourly.time.length; i++) {
+        if (hourly.time[i].slice(0, 13) >= currentKey) { startIdx = i; break; }
+      }
+      var endIdx = Math.min(hourly.time.length, startIdx + CONFIG.hourlyCount);
+      var html = "";
+      for (var j = startIdx; j < endIdx; j++) {
+        var tStr = hourly.time[j];
+        var temp = Math.round(hourly.temperature_2m[j]);
+        var rain = hourly.precipitation_probability[j] || 0;
+        var code = hourly.weather_code ? hourly.weather_code[j] : 2;
+        html += '<div class="hour-item' + (j === startIdx ? ' now' : '') + '">'
+          + '<div class="hour-date">' + parseLocalDateLabel(tStr) + '</div>'
+          + '<div class="hour-time">' + (j === startIdx ? '現在' : tStr.slice(11, 13) + ':00') + '</div>'
+          + '<svg class="hour-icon" viewBox="0 0 64 64" aria-hidden="true">' + getWeatherIconSvg(code) + '</svg>'
+          + '<div class="hour-temp">' + temp + '°</div>'
+          + '<div class="hour-rain">☂ ' + rain + '%</div></div>';
+      }
+      scroll.innerHTML = html;
+      rangeEl.textContent = parseLocalDateLabel(hourly.time[startIdx]) + " " + hourly.time[startIdx].slice(11, 16)
+        + " ～ " + parseLocalDateLabel(hourly.time[endIdx - 1]) + " " + hourly.time[endIdx - 1].slice(11, 16);
+    }
+    function applyWeatherData(data, loc) {
+      var cur = data.current, daily = data.daily;
+      var tempNow = Math.round(cur.temperature_2m);
+      var feelsLike = Math.round(cur.apparent_temperature);
+      var windKmh = Math.round(cur.wind_speed_10m);
+      var humidity = cur.relative_humidity_2m != null ? Math.round(cur.relative_humidity_2m) : "--";
+      var desc = WEATHER_CODES[cur.weather_code] || "多雲";
+      var tempMax = Math.round(daily.temperature_2m_max[0]);
+      var tempMin = Math.round(daily.temperature_2m_min[0]);
+      var rainProb = daily.precipitation_probability_max[0] || 0;
+
+      document.getElementById("weatherIcon").innerHTML = getWeatherIconSvg(cur.weather_code);
+      document.getElementById("tempNow").textContent = tempNow + "°";
+      document.getElementById("weatherDesc").textContent = desc;
+      document.getElementById("tempMinLabel").textContent = tempMin + "°";
+      document.getElementById("tempMaxLabel").textContent = tempMax + "°";
+      var pct = tempMax > tempMin ? Math.max(8, Math.min(100, ((tempNow - tempMin) / (tempMax - tempMin)) * 100)) : 50;
+      document.getElementById("tempBarFill").style.width = pct + "%";
+
+      document.getElementById("feelsLike").textContent = feelsLike + "°";
+      document.getElementById("humidity").textContent = humidity + (humidity === "--" ? "" : "%");
+      document.getElementById("windSpeed").textContent = windKmh + "km/h";
+      document.getElementById("rainProb").textContent = rainProb + "%";
+
+      if (daily.sunrise && daily.sunset) {
+        document.getElementById("sunInfo").textContent = "日出 " + daily.sunrise[0].slice(11, 16) + " · 日落 " + daily.sunset[0].slice(11, 16);
+      }
+      renderHourly(data.hourly);
+
+      var advice = buildOutfitAdvice(feelsLike, tempMin, tempMax, rainProb, windKmh);
+      document.getElementById("rainTip").textContent = advice.rainTip;
+      document.getElementById("outfitMain").textContent = advice.main;
+      document.getElementById("outfitDetail").textContent = advice.detail;
+
+      latestSpeechText = loc.name + "現在" + desc + "，氣溫 " + tempNow + " 度，體感 " + feelsLike + " 度。" + advice.rainTip + " 穿搭：" + advice.main;
+    }
+    function fetchWeather() {
+      var loc = getCurrentLocation();
+      var syncBtn = document.getElementById("btnRefresh");
+      var syncText = document.getElementById("syncText");
+
+      try {
+        var cached = JSON.parse(localStorage.getItem(cacheKeyForLoc(loc)) || "null");
+        if (cached && cached.current && cached.daily) applyWeatherData(cached, loc);
+      } catch (e) {}
+
+      var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, CONFIG.fetchTimeoutMs) : null;
+      var url = "https://api.open-meteo.com/v1/forecast?latitude=" + loc.lat + "&longitude=" + loc.lon
+        + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,wind_speed_10m"
+        + "&hourly=temperature_2m,precipitation_probability,weather_code"
+        + "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset"
+        + "&timezone=auto&forecast_days=2";
+
+      fetch(url, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (data) {
+          if (timer) clearTimeout(timer);
+          try { localStorage.setItem(cacheKeyForLoc(loc), JSON.stringify(data)); } catch (e) {}
+          applyWeatherData(data, loc);
+          syncText.textContent = "已同步";
+          syncBtn.classList.add("flash");
+          setTimeout(function () { syncText.textContent = "每10分更新"; syncBtn.classList.remove("flash"); }, 1200);
+        })
+        .catch(function () {
+          if (timer) clearTimeout(timer);
+          syncText.textContent = navigator.onLine === false ? "離線快取" : "重試";
+        });
+    }
+    function updateClock() {
+      var now = new Date();
+      var hhmm = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
+      var todayStr = now.getFullYear() + "-" + pad2(now.getMonth() + 1) + "-" + pad2(now.getDate());
+      document.getElementById("clock").textContent = hhmm;
+      document.getElementById("date").textContent = now.getFullYear() + "/" + pad2(now.getMonth() + 1) + "/" + pad2(now.getDate()) + " " + DAYS_ZH[now.getDay()];
+      var h = now.getHours();
+      document.body.classList.toggle("night-dim", h >= CONFIG.nightStartHour || h < CONFIG.nightEndHour);
+      var key = todayStr + "_" + alarmState.time;
+      if (alarmState.enabled && hhmm === alarmState.time && lastAutoSpeakKey !== key) { lastAutoSpeakKey = key; speakReport(); }
+    }
+    function shiftForBurnIn() {
+      if (manualNightMode) { document.getElementById("stage").style.transform = "translate(0px,0px)"; return; }
+      document.getElementById("stage").style.transform = "translate(" + (Math.floor(Math.random() * 7) - 3) + "px," + (Math.floor(Math.random() * 5) - 2) + "px)";
+    }
+    function fallbackBrowserTTS() {
+      if (!("speechSynthesis" in window)) return;
+      var now = new Date();
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance("現在時間 " + now.getHours() + " 點 " + (now.getMinutes() === 0 ? "整" : now.getMinutes() + " 分") + "。" + latestSpeechText);
+      u.lang = "zh-TW"; u.pitch = CONFIG.voicePitch; u.rate = CONFIG.voiceRate;
+      window.speechSynthesis.speak(u);
+    }
+    function speakReport() {
+      var audio = new Audio("./morning.mp3?t=" + Date.now());
+      audio.play().catch(function () { fallbackBrowserTTS(); });
+    }
+    function fillCoordInputs() {
+      var loc = getCurrentLocation();
+      document.getElementById("coordName").value = currentLocationKey === "custom" ? customCoords.name : loc.name;
+      document.getElementById("coordLat").value = loc.lat;
+      document.getElementById("coordLon").value = loc.lon;
+    }
+    function setPopoverOpen(open) {
+      document.getElementById("coordPopover").classList.toggle("open", open);
+      document.getElementById("btnCoordPopover").classList.toggle("open", open);
+      if (open) fillCoordInputs();
+    }
+
+    syncViewportHeight();
+    window.addEventListener("resize", syncViewportHeight);
+    window.addEventListener("orientationchange", function () { setTimeout(syncViewportHeight, 120); });
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", syncViewportHeight);
+
+    loadPrefs(); syncCustomOptionLabel();
+    var locSelect = document.getElementById("locationSelect");
+    locSelect.value = currentLocationKey; fillCoordInputs();
+    locSelect.addEventListener("change", function (e) {
+      currentLocationKey = e.target.value; saveLocationPrefs(); fillCoordInputs();
+      if (currentLocationKey === "custom") setPopoverOpen(true);
+      fetchWeather();
+    });
+    document.getElementById("btnCoordPopover").addEventListener("click", function (e) {
+      e.stopPropagation(); setPopoverOpen(!document.getElementById("coordPopover").classList.contains("open"));
+    });
+    document.getElementById("btnCoordClose").addEventListener("click", function () { setPopoverOpen(false); });
+    document.getElementById("btnCoordSave").addEventListener("click", function () {
+      var name = document.getElementById("coordName").value.trim() || "自訂經緯度";
+      var lat = parseFloat(document.getElementById("coordLat").value);
+      var lon = parseFloat(document.getElementById("coordLon").value);
+      if (isNaN(lat) || isNaN(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        document.getElementById("coordMsg").textContent = "經緯度範圍不正確。"; return;
+      }
+      customCoords = { name: name, lat: lat, lon: lon }; currentLocationKey = "custom";
+      syncCustomOptionLabel(); locSelect.value = "custom"; saveLocationPrefs();
+      fetchWeather(); setTimeout(function () { setPopoverOpen(false); }, 300);
+    });
+    document.getElementById("btnCoordReset").addEventListener("click", function () {
+      var b = LOCATIONS[CONFIG.defaultLocationKey];
+      customCoords = { name: "自訂經緯度", lat: b.lat, lon: b.lon }; currentLocationKey = CONFIG.defaultLocationKey;
+      syncCustomOptionLabel(); locSelect.value = currentLocationKey; saveLocationPrefs(); fillCoordInputs(); fetchWeather();
+    });
+    document.addEventListener("click", function (e) {
+      var pop = document.getElementById("coordPopover"), btn = document.getElementById("btnCoordPopover");
+      if (pop.classList.contains("open") && !pop.contains(e.target) && !btn.contains(e.target)) setPopoverOpen(false);
+    });
+
+    // 雙擊夜間遮罩層喚醒亮屏（支援手機觸控與滑鼠雙擊）
+    document.getElementById("nightOverlay").addEventListener("click", function () {
+      if (!manualNightMode) return;
+      var now = Date.now();
+      if (now - lastNightTapTime < 400) {
+        lastNightTapTime = 0;
+        manualNightMode = false;
+        applyNightMode(false);
+        shiftForBurnIn();
+      } else {
+        lastNightTapTime = now;
+        showNightHint(1800);
+      }
+    });
+
+    renderAlarmUI(); applyNightMode(true); syncFullscreenUI();
+    document.getElementById("alarmEnabled").addEventListener("change", function (e) { alarmState.enabled = e.target.checked; saveAlarmState(); });
+    document.getElementById("alarmTime").addEventListener("change", function (e) { if (e.target.value) { alarmState.time = e.target.value; lastAutoSpeakKey = ""; saveAlarmState(); } });
+    document.getElementById("btnNight").addEventListener("click", function () { manualNightMode = !manualNightMode; applyNightMode(true); shiftForBurnIn(); });
+    document.getElementById("btnSpeak").addEventListener("click", speakReport);
+    document.getElementById("btnRefresh").addEventListener("click", fetchWeather);
+    window.addEventListener("online", fetchWeather);
+    document.getElementById("btnFull").addEventListener("click", toggleFullscreen);
+    document.addEventListener("fullscreenchange", syncFullscreenUI);
+    document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
+    updateClock(); fetchWeather();
+    setInterval(updateClock, 10000);
+    setInterval(fetchWeather, CONFIG.refreshMinutes * 60 * 1000);
+    setInterval(shiftForBurnIn, 3 * 60 * 1000);
+  </script>
+</body>
+</html>
