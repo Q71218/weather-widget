@@ -52,22 +52,12 @@
       display: flex; align-items: flex-end; justify-content: center;
       padding-bottom: calc(24px + var(--safe-bottom));
     }
-    /* 夜間模式啟用時，讓整層可接收雙擊事件 */
-    body.night-mode .night-overlay {
-      pointer-events: auto;
-      cursor: pointer;
-    }
+    body.night-mode .night-overlay { pointer-events: auto; cursor: pointer; }
     .night-hint {
-      opacity: 0;
-      background: rgba(120, 35, 15, 0.72);
-      color: #f3c4b5;
-      border: 1px solid rgba(180, 75, 45, 0.45);
-      border-radius: 999px;
-      padding: 6px 16px;
-      font-size: 12px;
-      letter-spacing: 0.5px;
-      transition: opacity 0.5s ease;
-      pointer-events: none;
+      opacity: 0; background: rgba(120, 35, 15, 0.72); color: #f3c4b5;
+      border: 1px solid rgba(180, 75, 45, 0.45); border-radius: 999px;
+      padding: 6px 16px; font-size: 12px; letter-spacing: 0.5px;
+      transition: opacity 0.5s ease; pointer-events: none;
     }
     .night-hint.show { opacity: 1; }
 
@@ -90,7 +80,7 @@
       border-radius: 999px; padding: 4px 9px; font-size: 11px; cursor: pointer;
       display: inline-flex; align-items: center; gap: 4px;
     }
-    .coord-btn.open, .sync-hint:active { color: var(--accent); border-color: var(--accent); }
+    .coord-btn.open, .coord-btn.busy, .sync-hint:active { color: var(--accent); border-color: var(--accent); }
     .sync-hint.flash { color: #34d399; border-color: #34d399; }
 
     /* 自訂經緯度小視窗 */
@@ -296,6 +286,7 @@
             <option value="kaohsiung_qianzhen">高雄市前鎮區</option>
             <option value="custom">自訂經緯度</option>
           </select>
+          <button class="coord-btn" id="btnGPS" type="button" title="自動取得目前 GPS 位置">GPS 定位</button>
           <button class="coord-btn" id="btnCoordPopover" type="button" aria-expanded="false">經緯度</button>
           <div class="coord-popover" id="coordPopover" role="dialog" aria-label="自訂經緯度輸入">
             <div class="coord-popover-head">
@@ -437,6 +428,7 @@
     var latestSpeechText = "目前還沒有最新的天氣資料。";
     var lastAutoSpeakKey = "";
     var currentLocationKey = CONFIG.defaultLocationKey;
+    var hasSavedLocation = false;
     var customCoords = { name: "自訂經緯度", lat: 24.990, lon: 121.420 };
     var alarmState = { enabled: true, time: CONFIG.defaultAlarmTime };
     var manualNightMode = false;
@@ -509,14 +501,17 @@
 
     function syncCustomOptionLabel() {
       var opt = document.querySelector('#locationSelect option[value="custom"]');
-      if (opt) opt.textContent = customCoords.name && customCoords.name !== "自訂經緯度" ? "自訂：" + customCoords.name : "自訂經緯度";
+      if (opt) opt.textContent = customCoords.name && customCoords.name !== "自訂經緯度" ? "GPS/自訂：" + customCoords.name : "自訂經緯度";
     }
     function loadPrefs() {
       try {
         var c = JSON.parse(localStorage.getItem("weather_custom_coords_v1") || "null");
         if (c && typeof c.lat === "number" && typeof c.lon === "number") customCoords = c;
         var loc = localStorage.getItem("weather_loc_v1");
-        if (loc && (LOCATIONS[loc] || loc === "custom")) currentLocationKey = loc;
+        if (loc && (LOCATIONS[loc] || loc === "custom")) {
+          currentLocationKey = loc;
+          hasSavedLocation = true;
+        }
         var al = JSON.parse(localStorage.getItem("weather_alarm_v1") || "null");
         if (al && typeof al.enabled === "boolean" && /^\d{2}:\d{2}$/.test(al.time || "")) alarmState = al;
         manualNightMode = localStorage.getItem("weather_night_mode_v1") === "1";
@@ -526,6 +521,7 @@
       try {
         localStorage.setItem("weather_loc_v1", currentLocationKey);
         localStorage.setItem("weather_custom_coords_v1", JSON.stringify(customCoords));
+        hasSavedLocation = true;
       } catch (e) {}
     }
     function saveAlarmState() {
@@ -657,6 +653,49 @@
           syncText.textContent = navigator.onLine === false ? "離線快取" : "重試";
         });
     }
+    function reverseGeocode(lat, lon, cb) {
+      var url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=zh-TW";
+      fetch(url, { cache: "no-store" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          var name = "";
+          if (d) {
+            var city = (d.city || d.principalSubdivision || "").replace(/市$/, "");
+            var area = d.locality || d.suburb || "";
+            name = (city && area && area.indexOf(city) === -1) ? (city + area) : (area || city);
+          }
+          cb(name || "目前位置");
+        })
+        .catch(function () { cb("目前位置"); });
+    }
+    function locateByGPS(isAuto) {
+      var btn = document.getElementById("btnGPS");
+      if (!navigator.geolocation) {
+        if (!isAuto) alert("此瀏覽器不支援 GPS 定位");
+        return;
+      }
+      btn.classList.add("busy");
+      btn.textContent = "定位中...";
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        var lat = Number(pos.coords.latitude.toFixed(4));
+        var lon = Number(pos.coords.longitude.toFixed(4));
+        reverseGeocode(lat, lon, function (name) {
+          customCoords = { name: name, lat: lat, lon: lon };
+          currentLocationKey = "custom";
+          syncCustomOptionLabel();
+          document.getElementById("locationSelect").value = "custom";
+          fillCoordInputs();
+          saveLocationPrefs();
+          btn.classList.remove("busy");
+          btn.textContent = "GPS 定位";
+          fetchWeather();
+        });
+      }, function () {
+        btn.classList.remove("busy");
+        btn.textContent = "GPS 定位";
+        if (!isAuto) alert("無法取得定位，請確認已允許位置權限或改用地區選單。");
+      }, { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 });
+    }
     function updateClock() {
       var now = new Date();
       var hhmm = pad2(now.getHours()) + ":" + pad2(now.getMinutes());
@@ -709,6 +748,7 @@
       if (currentLocationKey === "custom") setPopoverOpen(true);
       fetchWeather();
     });
+    document.getElementById("btnGPS").addEventListener("click", function () { locateByGPS(false); });
     document.getElementById("btnCoordPopover").addEventListener("click", function (e) {
       e.stopPropagation(); setPopoverOpen(!document.getElementById("coordPopover").classList.contains("open"));
     });
@@ -734,18 +774,13 @@
       if (pop.classList.contains("open") && !pop.contains(e.target) && !btn.contains(e.target)) setPopoverOpen(false);
     });
 
-    // 雙擊夜間遮罩層喚醒亮屏（支援手機觸控與滑鼠雙擊）
     document.getElementById("nightOverlay").addEventListener("click", function () {
       if (!manualNightMode) return;
       var now = Date.now();
       if (now - lastNightTapTime < 400) {
-        lastNightTapTime = 0;
-        manualNightMode = false;
-        applyNightMode(false);
-        shiftForBurnIn();
+        lastNightTapTime = 0; manualNightMode = false; applyNightMode(false); shiftForBurnIn();
       } else {
-        lastNightTapTime = now;
-        showNightHint(1800);
+        lastNightTapTime = now; showNightHint(1800);
       }
     });
 
@@ -760,6 +795,7 @@
     document.addEventListener("fullscreenchange", syncFullscreenUI);
     document.addEventListener("webkitfullscreenchange", syncFullscreenUI);
     updateClock(); fetchWeather();
+    if (!hasSavedLocation) locateByGPS(true);
     setInterval(updateClock, 10000);
     setInterval(fetchWeather, CONFIG.refreshMinutes * 60 * 1000);
     setInterval(shiftForBurnIn, 3 * 60 * 1000);
