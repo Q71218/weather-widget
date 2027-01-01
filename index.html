@@ -23,18 +23,21 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
     html, body {
-      width: 100%; height: 100%; min-height: 100%;
+      width: 100%; height: 100%;
       background: var(--bg); color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
-      overflow-x: hidden; transition: background 0.25s ease, color 0.25s ease;
+      overflow: hidden; transition: background 0.25s ease, color 0.25s ease;
     }
     #stage {
       position: relative;
       width: 100%;
-      min-height: calc(var(--app-vh) * 100);
-      min-height: 100dvh;
-      display: flex; flex-direction: column; justify-content: center;
-      padding: calc(8px + var(--safe-top)) calc(10px + var(--safe-right)) calc(10px + var(--safe-bottom)) calc(10px + var(--safe-left));
+      height: calc(var(--app-vh) * 100);
+      height: 100dvh;
+      display: flex; flex-direction: column;
+      padding: calc(clamp(8px, 1.4vmin, 22px) + var(--safe-top))
+               calc(clamp(10px, 1.8vmin, 28px) + var(--safe-right))
+               calc(clamp(10px, 1.6vmin, 24px) + var(--safe-bottom))
+               calc(clamp(10px, 1.8vmin, 28px) + var(--safe-left));
       transition: transform 1s ease-in-out, opacity 0.35s ease, filter 0.25s ease;
     }
     body.pseudo-fullscreen {
@@ -62,22 +65,25 @@
     .night-hint.show { opacity: 1; }
 
     .layout {
-      width: 100%; max-width: 1680px; margin: 0 auto; flex: 1;
+      width: 100%; height: 100%; min-height: 0;
       display: flex; flex-direction: column; justify-content: space-between;
-      gap: clamp(8px, 1vw, 14px);
+      gap: clamp(8px, 1.2vmin, 18px);
     }
 
     /* 頂部列 */
-    .top-bar { display: flex; justify-content: space-between; align-items: center; gap: 6px 10px; flex-wrap: wrap; }
+    .top-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 6px 12px; flex-wrap: wrap; flex-shrink: 0;
+    }
     .left-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
     .location-select {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 999px; padding: 4px 10px; font-size: clamp(12px, 1.1vw, 14px);
+      border-radius: 999px; padding: 5px 12px; font-size: clamp(12px, 1.6vmin, 16px);
       font-weight: 600; cursor: pointer; outline: none; color-scheme: dark;
     }
     .coord-btn, .sync-hint {
       background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 999px; padding: 4px 9px; font-size: 11px; cursor: pointer;
+      border-radius: 999px; padding: 5px 10px; font-size: clamp(11px, 1.35vmin, 14px); cursor: pointer;
       display: inline-flex; align-items: center; gap: 4px;
     }
     .coord-btn.open, .coord-btn.busy, .sync-hint:active { color: var(--accent); border-color: var(--accent); }
@@ -86,7 +92,7 @@
     /* 自訂經緯度小視窗 */
     .coord-popover {
       display: none; position: absolute; top: calc(100% + 6px); left: 0; z-index: 60;
-      width: min(310px, 92vw); background: var(--card); border: 1px solid var(--border);
+      width: min(320px, 92vw); background: var(--card); border: 1px solid var(--border);
       border-radius: 14px; padding: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
       flex-direction: column; gap: 8px;
     }
@@ -115,157 +121,139 @@
       display: flex; align-items: center; gap: 6px;
       flex-wrap: nowrap; width: 100%; justify-content: space-between;
     }
-    @media (min-width: 781px) and (orientation: landscape) {
+    @media (min-aspect-ratio: 4/3) {
       .controls { width: auto; justify-content: flex-end; gap: 8px; }
     }
     .alarm-pill {
       display: inline-flex; align-items: center; gap: 4px; background: var(--card);
-      border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px;
-      font-size: 11px; color: var(--muted); flex-shrink: 1; min-width: 0;
+      border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
+      font-size: clamp(11px, 1.35vmin, 14px); color: var(--muted); flex-shrink: 1; min-width: 0;
     }
     .alarm-pill.active { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.08); color: var(--text); }
     body.night-mode .alarm-pill.active { border-color: rgba(158, 71, 42, 0.45); background: rgba(120, 35, 15, 0.14); }
     .alarm-toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
     .alarm-toggle input { accent-color: var(--accent); width: 13px; height: 13px; }
     .alarm-time {
-      background: transparent; border: none; color: var(--accent); font-size: 12px;
+      background: transparent; border: none; color: var(--accent); font-size: clamp(12px, 1.45vmin, 15px);
       font-weight: 600; font-variant-numeric: tabular-nums; outline: none; color-scheme: dark;
     }
 
     /* 按鈕間距與防誤觸隔離 */
     .icon-btn {
-      width: 32px; height: 32px; flex-shrink: 0; border-radius: 50%; background: var(--card);
+      width: clamp(32px, 4.4vmin, 44px); height: clamp(32px, 4.4vmin, 44px);
+      flex-shrink: 0; border-radius: 50%; background: var(--card);
       border: 1px solid var(--border); color: var(--text);
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .icon-btn.speak-safe {
-      width: 36px; height: 36px;
+      width: clamp(36px, 5vmin, 48px); height: clamp(36px, 5vmin, 48px);
       background: rgba(12, 74, 110, 0.9); border-color: var(--accent); color: #e0f2fe;
-      margin-left: 2px; margin-right: 10px;
+      margin-left: 2px; margin-right: clamp(10px, 2vmin, 22px);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
-    }
-    @media (min-width: 781px) and (orientation: landscape) {
-      .icon-btn { width: 34px; height: 34px; }
-      .icon-btn.speak-safe { width: 38px; height: 38px; margin-left: 6px; margin-right: 16px; }
     }
     .icon-btn.night-active { background: rgba(120, 28, 12, 0.45); border-color: #8c3b2b; color: #d97757; }
     .icon-btn.full-active { border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.12); }
-    .icon-btn svg { width: 16px; height: 16px; }
+    .icon-btn svg { width: 52%; height: 52%; }
 
-    /* 主體雙欄：橫屏緊湊並排、直屏撐滿堆疊 */
+    /* 主體雙欄：依長寬比自動橫併／直疊，並撐滿剩餘高度 */
     .grid {
       display: grid; grid-template-columns: 1.05fr 1.15fr;
-      gap: clamp(8px, 1vw, 12px); align-items: stretch; flex: 1; min-height: 0;
+      gap: clamp(8px, 1.3vmin, 20px); align-items: stretch;
+      flex: 1; min-height: 0;
     }
-    @media (orientation: portrait), (max-width: 780px) {
-      .grid { grid-template-columns: 1fr; gap: 10px; }
+    @media (max-aspect-ratio: 1/1) {
+      .grid { grid-template-columns: 1fr; }
     }
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: clamp(12px, 1.6vw, 20px); display: flex; flex-direction: column;
-      justify-content: space-between; gap: 10px;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: clamp(14px, 2vmin, 24px);
+      padding: clamp(10px, 2vmin, 28px);
+      display: flex; flex-direction: column; justify-content: space-between;
+      gap: clamp(6px, 1.2vmin, 16px); min-height: 0;
     }
 
     /* 左卡 */
     .clock-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .clock {
-      font-size: clamp(40px, 6.4vw, 78px); font-weight: 700;
+      font-size: clamp(36px, 8.2vmin, 112px); font-weight: 700;
       letter-spacing: 1.5px; line-height: 1; font-variant-numeric: tabular-nums;
     }
     .date-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-    @media (orientation: portrait), (max-width: 780px) { .date-meta { align-items: flex-start; } }
-    .date { font-size: clamp(13px, 1.25vw, 16px); font-weight: 600; color: var(--text); }
-    .sun-info { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    @media (max-aspect-ratio: 1/1) { .date-meta { align-items: flex-start; } }
+    .date { font-size: clamp(13px, 1.9vmin, 24px); font-weight: 600; color: var(--text); }
+    .sun-info { font-size: clamp(11px, 1.4vmin, 16px); color: var(--muted); font-variant-numeric: tabular-nums; }
 
     .temp-hero {
-      display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center;
-      border-top: 1px solid var(--border); padding-top: 10px;
+      display: grid; grid-template-columns: auto 1fr; gap: clamp(10px, 1.8vmin, 22px); align-items: center;
+      border-top: 1px solid var(--border); padding-top: clamp(8px, 1.4vmin, 18px);
     }
-    .weather-icon { width: clamp(44px, 4.8vw, 64px); height: clamp(44px, 4.8vw, 64px); }
+    .weather-icon { width: clamp(40px, 7.6vmin, 96px); height: clamp(40px, 7.6vmin, 96px); }
     .temp-main-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-    .temp-now { font-size: clamp(36px, 5.6vw, 68px); font-weight: 700; color: var(--warm); line-height: 1; }
-    .weather-desc { font-size: clamp(15px, 1.5vw, 20px); font-weight: 600; }
-    .temp-bar-wrap { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted); }
+    .temp-now { font-size: clamp(34px, 7.4vmin, 102px); font-weight: 700; color: var(--warm); line-height: 1; }
+    .weather-desc { font-size: clamp(14px, 2.2vmin, 30px); font-weight: 600; }
+    .temp-bar-wrap { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: clamp(11px, 1.45vmin, 17px); color: var(--muted); }
     .temp-bar {
-      flex: 1; height: 5px; border-radius: 999px; background: var(--card-sub);
+      flex: 1; height: clamp(5px, 0.8vmin, 9px); border-radius: 999px; background: var(--card-sub);
       border: 1px solid var(--border); overflow: hidden;
     }
     .temp-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--rain), var(--warm)); }
-    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(6px, 1vmin, 14px); }
     .metric-chip {
-      background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px;
-      padding: 6px 6px; text-align: center;
+      background: var(--card-sub); border: 1px solid var(--border); border-radius: 12px;
+      padding: clamp(5px, 1vmin, 14px) 8px; text-align: center;
     }
-    .metric-chip span { display: block; font-size: 10px; color: var(--muted); }
-    .metric-chip strong { font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums; }
+    .metric-chip span { display: block; font-size: clamp(10px, 1.3vmin, 15px); color: var(--muted); }
+    .metric-chip strong { font-size: clamp(13px, 2vmin, 26px); color: var(--text); font-variant-numeric: tabular-nums; }
 
     /* 右卡 */
     .rain-box {
       background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 12px; padding: 9px 14px; display: flex; justify-content: space-between; align-items: center;
+      border-radius: 14px; padding: clamp(8px, 1.6vmin, 20px) clamp(12px, 2vmin, 24px);
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
     body.night-mode .rain-box { background: rgba(120, 35, 15, 0.14); border-color: rgba(140, 59, 43, 0.35); }
-    .rain-label { font-size: 11px; color: var(--muted); }
-    .rain-tip { font-size: 13px; color: var(--text); margin-top: 2px; }
-    .rain-value { font-size: clamp(24px, 3vw, 36px); font-weight: 700; color: var(--rain); }
-    .outfit-box { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 5px; }
-    .outfit-title { font-size: 11px; color: var(--accent); font-weight: 600; }
-    .outfit-main { font-size: clamp(17px, 2vw, 24px); font-weight: 700; line-height: 1.3; }
-    .outfit-detail { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .rain-label { font-size: clamp(11px, 1.45vmin, 17px); color: var(--muted); }
+    .rain-tip { font-size: clamp(13px, 1.85vmin, 23px); color: var(--text); margin-top: 2px; }
+    .rain-value { font-size: clamp(22px, 4.6vmin, 56px); font-weight: 700; color: var(--rain); line-height: 1; }
+    .outfit-box { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 0.9vmin, 12px); }
+    .outfit-title { font-size: clamp(11px, 1.45vmin, 17px); color: var(--accent); font-weight: 600; }
+    .outfit-main { font-size: clamp(16px, 3vmin, 38px); font-weight: 700; line-height: 1.3; }
+    .outfit-detail { font-size: clamp(12px, 1.8vmin, 22px); color: var(--muted); line-height: 1.45; }
 
     /* 底部 8 小時一眼看穿 + 超過可左右滑動 */
     .hourly-card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: clamp(7px, 0.9vw, 12px) clamp(10px, 1.2vw, 16px);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: clamp(14px, 1.8vmin, 22px);
+      padding: clamp(7px, 1.2vmin, 16px) clamp(10px, 1.6vmin, 22px);
+      flex-shrink: 0;
     }
     .hourly-title {
-      font-size: 11px; color: var(--muted); margin-bottom: 5px;
+      font-size: clamp(11px, 1.4vmin, 16px); color: var(--muted); margin-bottom: clamp(4px, 0.8vmin, 10px);
       display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
     }
     .hourly-scroll {
       display: grid; grid-auto-flow: column;
       grid-auto-columns: calc((100% - 7 * 6px) / 8);
-      gap: 6px; overflow-x: auto; scroll-snap-type: x proximity;
+      gap: clamp(5px, 0.8vmin, 12px); overflow-x: auto; scroll-snap-type: x proximity;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
     .hourly-scroll::-webkit-scrollbar { display: none; }
-    @media (orientation: portrait), (max-width: 780px) {
+    @media (max-aspect-ratio: 1/1) {
       .hourly-scroll { grid-auto-columns: calc((100% - 3 * 6px) / 4); }
     }
     .hour-item {
-      background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px;
-      padding: 6px 4px; text-align: center; display: flex; flex-direction: column;
-      align-items: center; gap: 2px; scroll-snap-align: start;
+      background: var(--card-sub); border: 1px solid var(--border); border-radius: 12px;
+      padding: clamp(4px, 0.9vmin, 12px) 4px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; scroll-snap-align: start;
     }
     .hour-item.now { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     body.night-mode .hour-item.now { border-color: #8c3b2b; background: rgba(120, 35, 15, 0.16); }
-    .hour-date { font-size: 10px; color: var(--dim); white-space: nowrap; }
+    .hour-date { font-size: clamp(9px, 1.15vmin, 14px); color: var(--dim); white-space: nowrap; }
     .hour-item.now .hour-date { color: var(--accent); }
-    .hour-time { font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .hour-icon { width: 18px; height: 18px; }
-    .hour-temp { font-size: 13px; font-weight: 700; color: var(--warm); line-height: 1.05; }
-    .hour-rain { font-size: 10px; color: var(--rain); font-weight: 600; }
-
-    /* 橫向滿版單屏、不切底 */
-   @media (orientation: landscape) {
-      html, body { height: calc(var(--app-vh) * 100); overflow: hidden; }
-      #stage { height: calc(var(--app-vh) * 100); min-height: 0; justify-content: center; }
-      .layout { height: auto; max-height: 100%; flex: 0 1 auto; justify-content: center; gap: 10px; }
-      .grid { flex: 0 1 auto; align-items: stretch; gap: 12px; }
-      .card { padding: 16px 22px; gap: 12px; justify-content: center; }
-      .clock { font-size: clamp(44px, 6.8vh, 88px); }
-      .temp-now { font-size: clamp(42px, 6.5vh, 84px); }
-      .weather-icon { width: clamp(44px, 7vh, 72px); height: clamp(44px, 7vh, 72px); }
-      .metric-chip { padding: 8px 10px; }
-      .rain-box { padding: 12px 16px; }
-      .rain-value { font-size: clamp(28px, 4.5vh, 46px); }
-      .outfit-main { font-size: clamp(20px, 3vh, 32px); }
-      .outfit-detail { font-size: clamp(13px, 1.8vh, 17px); }
-      .hourly-card { padding: 10px 14px; }
-      .hour-item { padding: 6px 6px; gap: 2px; }
-      .hour-icon { width: 22px; height: 22px; }
-      .hour-temp { font-size: 15px; }
-    }
+    .hour-time { font-size: clamp(11px, 1.4vmin, 17px); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .hour-icon { width: clamp(16px, 2.8vmin, 34px); height: clamp(16px, 2.8vmin, 34px); }
+    .hour-temp { font-size: clamp(13px, 1.9vmin, 24px); font-weight: 700; color: var(--warm); line-height: 1.05; }
+    .hour-rain { font-size: clamp(10px, 1.25vmin, 15px); color: var(--rain); font-weight: 600; }
   </style>
 </head>
 <body>
