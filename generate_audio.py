@@ -3,7 +3,7 @@ import json
 import urllib.request
 import edge_tts
 
-LAT, LON = 25.011, 121.464  # 預設板橋區，可依需求改
+LAT, LON = 25.011, 121.464  # 板橋區座標，可依需求改
 LOC_NAME = "新北市板橋區"
 VOICE = "zh-TW-HsiaoYuNeural"
 
