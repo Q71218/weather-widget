@@ -34,9 +34,9 @@
       height: calc(var(--app-vh) * 100);
       height: 100dvh;
       display: flex; flex-direction: column;
-      padding: calc(clamp(8px, 1.4vmin, 22px) + var(--safe-top))
+      padding: calc(clamp(6px, 1.4vmin, 20px) + var(--safe-top))
                calc(clamp(8px, 1.6vmin, 26px) + var(--safe-right))
-               calc(clamp(8px, 1.5vmin, 22px) + var(--safe-bottom))
+               calc(clamp(6px, 1.4vmin, 20px) + var(--safe-bottom))
                calc(clamp(8px, 1.6vmin, 26px) + var(--safe-left));
       transition: transform 1s ease-in-out, opacity 0.35s ease, filter 0.25s ease;
     }
@@ -66,8 +66,8 @@
 
     .layout {
       width: 100%; height: 100%; min-height: 0;
-      display: flex; flex-direction: column; justify-content: space-between;
-      gap: clamp(8px, 1.2vmin, 18px);
+      display: flex; flex-direction: column;
+      gap: clamp(6px, 1.2vmin, 16px);
     }
 
     /* 頂部列：單行自適應，手機直屏也不換行掉字 */
@@ -146,7 +146,7 @@
     @media (max-aspect-ratio: 1/1) {
       .top-bar { gap: 4px; }
       .left-meta { gap: 4px; }
-      .location-select { max-width: 112px; padding: 4px 6px; font-size: 11px; }
+      .location-select { max-width: 108px; padding: 4px 6px; font-size: 11px; }
       .coord-btn, .sync-hint { padding: 4px 6px; font-size: 10px; }
       .alarm-pill { padding: 3px 6px; font-size: 10px; }
       .alarm-toggle span { display: none; }
@@ -170,86 +170,86 @@
     .icon-btn.full-active { border-color: var(--accent); color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     .icon-btn svg { width: 52%; height: 52%; }
 
-    /* 主體雙欄：依長寬比自動橫併／直疊，並撐滿剩餘高度 */
+    /* 主體雙欄：依長寬比自動橫併／直疊，並撐滿剩餘高度不溢出 */
     .grid {
       display: grid; grid-template-columns: 1.05fr 1.15fr;
-      gap: clamp(8px, 1.3vmin, 20px); align-items: stretch;
-      flex: 1; min-height: 0;
+      gap: clamp(6px, 1.2vmin, 18px); align-items: stretch;
+      flex: 1 1 auto; min-height: 0; overflow: hidden;
     }
     @media (max-aspect-ratio: 1/1) {
       .grid { grid-template-columns: 1fr; }
     }
     .card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: clamp(14px, 2vmin, 24px);
-      padding: clamp(10px, 2vmin, 28px);
-      display: flex; flex-direction: column; justify-content: space-between;
-      gap: clamp(6px, 1.2vmin, 16px); min-height: 0;
+      border-radius: clamp(12px, 1.8vmin, 22px);
+      padding: clamp(8px, 1.8vmin, 26px);
+      display: flex; flex-direction: column; justify-content: space-evenly;
+      gap: clamp(4px, 1vmin, 14px); min-height: 0; overflow: hidden;
     }
 
     /* 左卡 */
-    .clock-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .clock-top { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; flex-wrap: nowrap; }
     .clock {
-      font-size: clamp(36px, 8.2vmin, 112px); font-weight: 700;
-      letter-spacing: 1.5px; line-height: 1; font-variant-numeric: tabular-nums;
+      font-size: clamp(32px, 8vmin, 108px); font-weight: 700;
+      letter-spacing: 1px; line-height: 1; font-variant-numeric: tabular-nums;
     }
-    .date-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
-    @media (max-aspect-ratio: 1/1) { .date-meta { align-items: flex-start; } }
-    .date { font-size: clamp(13px, 1.9vmin, 24px); font-weight: 600; color: var(--text); }
-    .sun-info { font-size: clamp(11px, 1.4vmin, 16px); color: var(--muted); font-variant-numeric: tabular-nums; }
+    .date-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; flex-shrink: 0; }
+    .date { font-size: clamp(12px, 1.8vmin, 22px); font-weight: 600; color: var(--text); }
+    .sun-info { font-size: clamp(10px, 1.35vmin, 16px); color: var(--muted); font-variant-numeric: tabular-nums; }
 
     .temp-hero {
-      display: grid; grid-template-columns: auto 1fr; gap: clamp(10px, 1.8vmin, 22px); align-items: center;
-      border-top: 1px solid var(--border); padding-top: clamp(8px, 1.4vmin, 18px);
+      display: grid; grid-template-columns: auto 1fr; gap: clamp(8px, 1.6vmin, 20px); align-items: center;
+      border-top: 1px solid var(--border); padding-top: clamp(6px, 1.2vmin, 16px);
     }
-    .weather-icon { width: clamp(40px, 7.6vmin, 96px); height: clamp(40px, 7.6vmin, 96px); }
-    .temp-main-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-    .temp-now { font-size: clamp(34px, 7.4vmin, 102px); font-weight: 700; color: var(--warm); line-height: 1; }
-    .weather-desc { font-size: clamp(14px, 2.2vmin, 30px); font-weight: 600; }
-    .temp-bar-wrap { margin-top: 6px; display: flex; align-items: center; gap: 8px; font-size: clamp(11px, 1.45vmin, 17px); color: var(--muted); }
+    .weather-icon { width: clamp(36px, 7vmin, 88px); height: clamp(36px, 7vmin, 88px); }
+    .temp-main-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: nowrap; }
+    .temp-now { font-size: clamp(30px, 7vmin, 96px); font-weight: 700; color: var(--warm); line-height: 1; }
+    .weather-desc { font-size: clamp(13px, 2vmin, 28px); font-weight: 600; white-space: nowrap; }
+    .temp-bar-wrap { margin-top: 4px; display: flex; align-items: center; gap: 6px; font-size: clamp(10px, 1.35vmin, 16px); color: var(--muted); }
     .temp-bar {
-      flex: 1; height: clamp(5px, 0.8vmin, 9px); border-radius: 999px; background: var(--card-sub);
+      flex: 1; height: clamp(4px, 0.7vmin, 8px); border-radius: 999px; background: var(--card-sub);
       border: 1px solid var(--border); overflow: hidden;
     }
     .temp-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--rain), var(--warm)); }
-    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(6px, 1vmin, 14px); }
+    .metrics-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(5px, 0.9vmin, 12px); }
     .metric-chip {
-      background: var(--card-sub); border: 1px solid var(--border); border-radius: 12px;
-      padding: clamp(5px, 1vmin, 14px) 8px; text-align: center;
+      background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px;
+      padding: clamp(4px, 0.9vmin, 12px) 6px; text-align: center;
     }
-    .metric-chip span { display: block; font-size: clamp(10px, 1.3vmin, 15px); color: var(--muted); }
-    .metric-chip strong { font-size: clamp(13px, 2vmin, 26px); color: var(--text); font-variant-numeric: tabular-nums; }
+    .metric-chip span { display: block; font-size: clamp(9px, 1.2vmin, 14px); color: var(--muted); }
+    .metric-chip strong { font-size: clamp(12px, 1.85vmin, 24px); color: var(--text); font-variant-numeric: tabular-nums; }
 
     /* 右卡 */
     .rain-box {
       background: rgba(56, 189, 248, 0.08); border: 1px solid rgba(56, 189, 248, 0.25);
-      border-radius: 14px; padding: clamp(8px, 1.6vmin, 20px) clamp(12px, 2vmin, 24px);
-      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      border-radius: 12px; padding: clamp(6px, 1.4vmin, 18px) clamp(10px, 1.8vmin, 22px);
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
     }
     body.night-mode .rain-box { background: rgba(120, 35, 15, 0.14); border-color: rgba(140, 59, 43, 0.35); }
-    .rain-label { font-size: clamp(11px, 1.45vmin, 17px); color: var(--muted); }
-    .rain-tip { font-size: clamp(13px, 1.85vmin, 23px); color: var(--text); margin-top: 2px; }
-    .rain-value { font-size: clamp(22px, 4.6vmin, 56px); font-weight: 700; color: var(--rain); line-height: 1; }
-    .outfit-box { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: clamp(4px, 0.9vmin, 12px); }
-    .outfit-title { font-size: clamp(11px, 1.45vmin, 17px); color: var(--accent); font-weight: 600; }
-    .outfit-main { font-size: clamp(16px, 3vmin, 38px); font-weight: 700; line-height: 1.3; }
-    .outfit-detail { font-size: clamp(12px, 1.8vmin, 22px); color: var(--muted); line-height: 1.45; }
+    .rain-label { font-size: clamp(10px, 1.35vmin, 16px); color: var(--muted); }
+    .rain-tip { font-size: clamp(12px, 1.75vmin, 22px); color: var(--text); margin-top: 1px; }
+    .rain-value { font-size: clamp(20px, 4.4vmin, 52px); font-weight: 700; color: var(--rain); line-height: 1; }
+    .outfit-box { display: flex; flex-direction: column; justify-content: center; gap: clamp(2px, 0.7vmin, 10px); }
+    .outfit-title { font-size: clamp(10px, 1.35vmin, 16px); color: var(--accent); font-weight: 600; }
+    .outfit-main { font-size: clamp(15px, 2.8vmin, 36px); font-weight: 700; line-height: 1.25; }
+    .outfit-detail { font-size: clamp(11px, 1.65vmin, 20px); color: var(--muted); line-height: 1.35; }
 
     /* 底部 8 小時一眼看穿 + 超過可左右滑動 */
     .hourly-card {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: clamp(14px, 1.8vmin, 22px);
-      padding: clamp(7px, 1.2vmin, 16px) clamp(10px, 1.6vmin, 22px);
+      border-radius: clamp(12px, 1.6vmin, 20px);
+      padding: clamp(5px, 1vmin, 14px) clamp(8px, 1.4vmin, 20px);
       flex-shrink: 0;
     }
     .hourly-title {
-      font-size: clamp(11px, 1.4vmin, 16px); color: var(--muted); margin-bottom: clamp(4px, 0.8vmin, 10px);
-      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+      font-size: clamp(10px, 1.3vmin, 15px); color: var(--muted); margin-bottom: clamp(3px, 0.6vmin, 8px);
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: nowrap;
+      white-space: nowrap; overflow: hidden;
     }
     .hourly-scroll {
       display: grid; grid-auto-flow: column;
       grid-auto-columns: calc((100% - 7 * 6px) / 8);
-      gap: clamp(5px, 0.8vmin, 12px); overflow-x: auto; scroll-snap-type: x proximity;
+      gap: clamp(4px, 0.7vmin, 10px); overflow-x: auto; scroll-snap-type: x proximity;
       scrollbar-width: none; -webkit-overflow-scrolling: touch;
     }
     .hourly-scroll::-webkit-scrollbar { display: none; }
@@ -257,18 +257,48 @@
       .hourly-scroll { grid-auto-columns: calc((100% - 3 * 6px) / 4); }
     }
     .hour-item {
-      background: var(--card-sub); border: 1px solid var(--border); border-radius: 12px;
-      padding: clamp(4px, 0.9vmin, 12px) 4px; text-align: center;
-      display: flex; flex-direction: column; align-items: center; gap: 2px; scroll-snap-align: start;
+      background: var(--card-sub); border: 1px solid var(--border); border-radius: 10px;
+      padding: clamp(3px, 0.75vmin, 10px) 4px; text-align: center;
+      display: flex; flex-direction: column; align-items: center; gap: 1px; scroll-snap-align: start;
     }
     .hour-item.now { border-color: var(--accent); background: rgba(56, 189, 248, 0.12); }
     body.night-mode .hour-item.now { border-color: #8c3b2b; background: rgba(120, 35, 15, 0.16); }
-    .hour-date { font-size: clamp(9px, 1.15vmin, 14px); color: var(--dim); white-space: nowrap; }
+    .hour-date { font-size: clamp(8px, 1.05vmin, 13px); color: var(--dim); white-space: nowrap; }
     .hour-item.now .hour-date { color: var(--accent); }
-    .hour-time { font-size: clamp(11px, 1.4vmin, 17px); font-weight: 600; font-variant-numeric: tabular-nums; }
-    .hour-icon { width: clamp(16px, 2.8vmin, 34px); height: clamp(16px, 2.8vmin, 34px); }
-    .hour-temp { font-size: clamp(13px, 1.9vmin, 24px); font-weight: 700; color: var(--warm); line-height: 1.05; }
-    .hour-rain { font-size: clamp(10px, 1.25vmin, 15px); color: var(--rain); font-weight: 600; }
+    .hour-time { font-size: clamp(10px, 1.3vmin, 16px); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .hour-icon { width: clamp(14px, 2.5vmin, 32px); height: clamp(14px, 2.5vmin, 32px); }
+    .hour-temp { font-size: clamp(12px, 1.75vmin, 22px); font-weight: 700; color: var(--warm); line-height: 1.05; }
+    .hour-rain { font-size: clamp(9px, 1.15vmin, 14px); color: var(--rain); font-weight: 600; }
+
+    /* 手機橫向矮螢幕（<= 460px 高）專屬緊湊壓縮，徹底防止體感/濕度/風速被底部遮住 */
+    @media (orientation: landscape) and (max-height: 460px) {
+      #stage { padding: 4px calc(8px + var(--safe-right)) 4px calc(8px + var(--safe-left)); }
+      .layout { gap: 4px; }
+      .card { padding: 6px 12px; gap: 3px; }
+      .clock { font-size: 32px; }
+      .date { font-size: 12px; }
+      .sun-info { font-size: 10px; }
+      .temp-hero { padding-top: 4px; gap: 8px; }
+      .weather-icon { width: 32px; height: 32px; }
+      .temp-now { font-size: 30px; }
+      .weather-desc { font-size: 13px; }
+      .temp-bar-wrap { margin-top: 2px; font-size: 10px; }
+      .metric-chip { padding: 3px 4px; }
+      .metric-chip span { font-size: 9px; }
+      .metric-chip strong { font-size: 12px; }
+      .rain-box { padding: 5px 10px; }
+      .rain-value { font-size: 20px; }
+      .outfit-main { font-size: 15px; }
+      .outfit-detail { font-size: 11px; }
+      .hourly-card { padding: 4px 8px; }
+      .hourly-title { margin-bottom: 2px; font-size: 10px; }
+      .hour-item { padding: 2px 3px; gap: 0; }
+      .hour-date { font-size: 8px; }
+      .hour-time { font-size: 10px; }
+      .hour-icon { width: 14px; height: 14px; }
+      .hour-temp { font-size: 11px; }
+      .hour-rain { font-size: 9px; }
+    }
   </style>
 </head>
 <body>
