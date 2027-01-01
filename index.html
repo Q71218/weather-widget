@@ -686,7 +686,12 @@
       document.getElementById("outfitMain").textContent = advice.main;
       document.getElementById("outfitDetail").textContent = advice.detail;
 
-      latestSpeechText = loc.name + "現在" + desc + "，氣溫 " + tempNow + " 度，體感 " + feelsLike + " 度。" + advice.rainTip + " 穿搭：" + advice.main;
+      latestSpeechText =
+        loc.name + "現在" + desc +
+        "，氣溫 " + tempNow + " 度，體感 " + feelsLike + " 度，" +
+        "高低溫 " + tempMin + " 到 " + tempMax + " 度。" +
+        "今日最高降雨機率百分之 " + rainProb + "，" + advice.rainTip +
+        " 穿搭建議：" + advice.main + "。" + advice.detail;
     }
     function fetchWeather() {
       var loc = getCurrentLocation();
@@ -779,17 +784,26 @@
       if (manualNightMode) { document.getElementById("stage").style.transform = "translate(0px,0px)"; return; }
       document.getElementById("stage").style.transform = "translate(" + (Math.floor(Math.random() * 7) - 3) + "px," + (Math.floor(Math.random() * 5) - 2) + "px)";
     }
-    function fallbackBrowserTTS() {
-      if (!("speechSynthesis" in window)) return;
-      var now = new Date();
-      window.speechSynthesis.cancel();
-      var u = new SpeechSynthesisUtterance("您好，現在時間 " + now.getHours() + " 點 " + (now.getMinutes() === 0 ? "整" : now.getMinutes() + " 分") + "。" + latestSpeechText);
-      u.lang = "zh-TW"; u.pitch = CONFIG.voicePitch; u.rate = CONFIG.voiceRate;
-      window.speechSynthesis.speak(u);
-    }
     function speakReport() {
-      var audio = new Audio("./morning.mp3?t=" + Date.now());
-      audio.play().catch(function () { fallbackBrowserTTS(); });
+      if (!("speechSynthesis" in window)) {
+        alert("此瀏覽器不支援即時語音播報，建議改用 Chrome 或 Edge 開啟。");
+        return;
+      }
+      var now = new Date();
+      var timeText = "現在時間 " + now.getHours() + " 點 " + (now.getMinutes() === 0 ? "整" : now.getMinutes() + " 分") + "。";
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance("您好，" + timeText + latestSpeechText);
+      u.lang = "zh-TW";
+      u.pitch = CONFIG.voicePitch;
+      u.rate = CONFIG.voiceRate;
+      var voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      for (var i = 0; i < voices.length; i++) {
+        if (voices[i].lang === "zh-TW" || voices[i].lang === "zh_TW") {
+          u.voice = voices[i];
+          break;
+        }
+      }
+      window.speechSynthesis.speak(u);
     }
     function fillCoordInputs() {
       var loc = getCurrentLocation();
