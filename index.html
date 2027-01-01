@@ -35,9 +35,9 @@
       height: 100dvh;
       display: flex; flex-direction: column;
       padding: calc(clamp(8px, 1.4vmin, 22px) + var(--safe-top))
-               calc(clamp(10px, 1.8vmin, 28px) + var(--safe-right))
-               calc(clamp(10px, 1.6vmin, 24px) + var(--safe-bottom))
-               calc(clamp(10px, 1.8vmin, 28px) + var(--safe-left));
+               calc(clamp(8px, 1.6vmin, 26px) + var(--safe-right))
+               calc(clamp(8px, 1.5vmin, 22px) + var(--safe-bottom))
+               calc(clamp(8px, 1.6vmin, 26px) + var(--safe-left));
       transition: transform 1s ease-in-out, opacity 0.35s ease, filter 0.25s ease;
     }
     body.pseudo-fullscreen {
@@ -70,21 +70,27 @@
       gap: clamp(8px, 1.2vmin, 18px);
     }
 
-    /* 頂部列 */
+    /* 頂部列：單行自適應，手機直屏也不換行掉字 */
     .top-bar {
       display: flex; justify-content: space-between; align-items: center;
-      gap: 6px 12px; flex-wrap: wrap; flex-shrink: 0;
+      gap: 6px; flex-wrap: nowrap; flex-shrink: 0; min-width: 0;
     }
-    .left-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
+    .left-meta {
+      display: flex; align-items: center; gap: 5px;
+      flex-wrap: nowrap; flex: 1 1 auto; min-width: 0; position: relative;
+    }
     .location-select {
       background: var(--card); color: var(--text); border: 1px solid var(--border);
-      border-radius: 999px; padding: 5px 12px; font-size: clamp(12px, 1.6vmin, 16px);
+      border-radius: 999px; padding: 4px 10px; font-size: clamp(11px, 1.5vmin, 16px);
       font-weight: 600; cursor: pointer; outline: none; color-scheme: dark;
+      max-width: 240px; min-width: 0; flex: 0 1 auto;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
     .coord-btn, .sync-hint {
       background: var(--card); color: var(--muted); border: 1px solid var(--border);
-      border-radius: 999px; padding: 5px 10px; font-size: clamp(11px, 1.35vmin, 14px); cursor: pointer;
-      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 999px; padding: 4px 8px; font-size: clamp(10px, 1.3vmin, 14px);
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+      white-space: nowrap; flex-shrink: 0;
     }
     .coord-btn.open, .coord-btn.busy, .sync-hint:active { color: var(--accent); border-color: var(--accent); }
     .sync-hint.flash { color: #34d399; border-color: #34d399; }
@@ -118,37 +124,46 @@
     .coord-msg { font-size: 11px; color: var(--muted); }
 
     .controls {
-      display: flex; align-items: center; gap: 6px;
-      flex-wrap: nowrap; width: 100%; justify-content: space-between;
-    }
-    @media (min-aspect-ratio: 4/3) {
-      .controls { width: auto; justify-content: flex-end; gap: 8px; }
+      display: flex; align-items: center; gap: 5px;
+      flex-wrap: nowrap; flex-shrink: 0; justify-content: flex-end;
     }
     .alarm-pill {
       display: inline-flex; align-items: center; gap: 4px; background: var(--card);
-      border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px;
-      font-size: clamp(11px, 1.35vmin, 14px); color: var(--muted); flex-shrink: 1; min-width: 0;
+      border: 1px solid var(--border); border-radius: 999px; padding: 3px 8px;
+      font-size: clamp(10px, 1.3vmin, 14px); color: var(--muted); flex-shrink: 0;
     }
     .alarm-pill.active { border-color: rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.08); color: var(--text); }
     body.night-mode .alarm-pill.active { border-color: rgba(158, 71, 42, 0.45); background: rgba(120, 35, 15, 0.14); }
-    .alarm-toggle { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; white-space: nowrap; }
-    .alarm-toggle input { accent-color: var(--accent); width: 13px; height: 13px; }
+    .alarm-toggle { display: inline-flex; align-items: center; gap: 3px; cursor: pointer; white-space: nowrap; }
+    .alarm-toggle input { accent-color: var(--accent); width: 12px; height: 12px; }
     .alarm-time {
-      background: transparent; border: none; color: var(--accent); font-size: clamp(12px, 1.45vmin, 15px);
+      background: transparent; border: none; color: var(--accent); font-size: clamp(11px, 1.4vmin, 15px);
       font-weight: 600; font-variant-numeric: tabular-nums; outline: none; color-scheme: dark;
+      width: auto;
+    }
+
+    /* 手機直屏單行精簡 */
+    @media (max-aspect-ratio: 1/1) {
+      .top-bar { gap: 4px; }
+      .left-meta { gap: 4px; }
+      .location-select { max-width: 112px; padding: 4px 6px; font-size: 11px; }
+      .coord-btn, .sync-hint { padding: 4px 6px; font-size: 10px; }
+      .alarm-pill { padding: 3px 6px; font-size: 10px; }
+      .alarm-toggle span { display: none; }
+      .alarm-time { font-size: 11px; }
     }
 
     /* 按鈕間距與防誤觸隔離 */
     .icon-btn {
-      width: clamp(32px, 4.4vmin, 44px); height: clamp(32px, 4.4vmin, 44px);
+      width: clamp(30px, 4.2vmin, 44px); height: clamp(30px, 4.2vmin, 44px);
       flex-shrink: 0; border-radius: 50%; background: var(--card);
       border: 1px solid var(--border); color: var(--text);
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .icon-btn.speak-safe {
-      width: clamp(36px, 5vmin, 48px); height: clamp(36px, 5vmin, 48px);
+      width: clamp(34px, 4.8vmin, 48px); height: clamp(34px, 4.8vmin, 48px);
       background: rgba(12, 74, 110, 0.9); border-color: var(--accent); color: #e0f2fe;
-      margin-left: 2px; margin-right: clamp(10px, 2vmin, 22px);
+      margin-left: 2px; margin-right: clamp(6px, 1.8vmin, 20px);
       box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.12);
     }
     .icon-btn.night-active { background: rgba(120, 28, 12, 0.45); border-color: #8c3b2b; color: #d97757; }
@@ -275,7 +290,7 @@
             <option value="kaohsiung_qianzhen">高雄市前鎮區</option>
             <option value="custom">自訂經緯度</option>
           </select>
-          <button class="coord-btn" id="btnGPS" type="button" title="自動取得目前 GPS 位置">GPS 定位</button>
+          <button class="coord-btn" id="btnGPS" type="button" title="自動取得目前 GPS 位置">GPS</button>
           <button class="coord-btn" id="btnCoordPopover" type="button" aria-expanded="false">經緯度</button>
           <div class="coord-popover" id="coordPopover" role="dialog" aria-label="自訂經緯度輸入">
             <div class="coord-popover-head">
@@ -303,7 +318,7 @@
             </div>
           </div>
           <button class="sync-hint" id="btnRefresh" type="button" title="點擊立即更新">
-            <span id="syncText">每10分更新</span>
+            <span id="syncText">10分更新</span>
           </button>
         </div>
 
@@ -311,7 +326,7 @@
           <div class="alarm-pill active" id="alarmPill">
             <label class="alarm-toggle">
               <input type="checkbox" id="alarmEnabled" checked />
-              <span>自動報時</span>
+              <span>報時</span>
             </label>
             <input type="time" id="alarmTime" class="alarm-time" value="07:30" />
           </div>
@@ -490,7 +505,7 @@
 
     function syncCustomOptionLabel() {
       var opt = document.querySelector('#locationSelect option[value="custom"]');
-      if (opt) opt.textContent = customCoords.name && customCoords.name !== "自訂經緯度" ? "GPS/自訂：" + customCoords.name : "自訂經緯度";
+      if (opt) opt.textContent = customCoords.name && customCoords.name !== "自訂經緯度" ? customCoords.name : "自訂經緯度";
     }
     function loadPrefs() {
       try {
@@ -635,11 +650,11 @@
           applyWeatherData(data, loc);
           syncText.textContent = "已同步";
           syncBtn.classList.add("flash");
-          setTimeout(function () { syncText.textContent = "每10分更新"; syncBtn.classList.remove("flash"); }, 1200);
+          setTimeout(function () { syncText.textContent = "10分更新"; syncBtn.classList.remove("flash"); }, 1200);
         })
         .catch(function () {
           if (timer) clearTimeout(timer);
-          syncText.textContent = navigator.onLine === false ? "離線快取" : "重試";
+          syncText.textContent = navigator.onLine === false ? "快取" : "重試";
         });
     }
     function reverseGeocode(lat, lon, cb) {
@@ -664,7 +679,7 @@
         return;
       }
       btn.classList.add("busy");
-      btn.textContent = "定位中...";
+      btn.textContent = "定位中";
       navigator.geolocation.getCurrentPosition(function (pos) {
         var lat = Number(pos.coords.latitude.toFixed(4));
         var lon = Number(pos.coords.longitude.toFixed(4));
@@ -676,12 +691,12 @@
           fillCoordInputs();
           saveLocationPrefs();
           btn.classList.remove("busy");
-          btn.textContent = "GPS 定位";
+          btn.textContent = "GPS";
           fetchWeather();
         });
       }, function () {
         btn.classList.remove("busy");
-        btn.textContent = "GPS 定位";
+        btn.textContent = "GPS";
         if (!isAuto) alert("無法取得定位，請確認已允許位置權限或改用地區選單。");
       }, { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 });
     }
